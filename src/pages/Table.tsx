@@ -9,6 +9,7 @@ import { PlayerList } from '../components/PlayerList/PlayerList';
 import { ShareRoomDialog } from '../components/QRCode/ShareRoomDialog';
 import { Scoreboard } from '../components/Scoreboard';
 import { TrucoGuide } from '../components/TrucoGuide';
+import { TableMusic } from '../components/TableMusic';
 import { Play, RotateCcw, QrCode, ArrowLeft, Users, RefreshCw, Maximize2, Minimize2 } from 'lucide-react';
 
 interface TableProps {
@@ -168,9 +169,9 @@ export const Table: React.FC<TableProps> = ({ roomCode, onLeave }) => {
   return (
     <div className={`game-room flex flex-col min-h-screen felt-bg text-white justify-between p-4 sm:p-6 max-w-lg mx-auto ${tableMode ? 'game-room-table-mode' : ''}`}>
       {/* Top Bar Navigation */}
-      <header className="flex items-center justify-between pb-3 border-b border-white/10">
+      <header className="flex items-center justify-between gap-1 pb-3 border-b border-white/10">
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setShowGuide(true)} className="min-h-11 px-3 rounded-xl border border-stone-600 text-xs text-amber-200 hover:bg-stone-800"><GuideIcon className="w-4 h-4 inline mr-1" />Guía</button>
+          <button type="button" aria-label="Guía de Truco" onClick={() => setShowGuide(true)} className="min-h-11 min-w-11 px-2.5 rounded-xl border border-stone-600 text-xs text-amber-200 hover:bg-stone-800"><GuideIcon className="inline h-4 w-4" /><span className="ml-1 hidden min-[380px]:inline">Guía</span></button>
           <button
             onClick={handleExit}
             disabled={loadingAction}
@@ -188,19 +189,20 @@ export const Table: React.FC<TableProps> = ({ roomCode, onLeave }) => {
                 {room.code}
               </span>
             </div>
-            <span className="text-[10px] text-stone-400">
+            <span className="block max-w-[88px] text-[10px] leading-tight text-stone-400 min-[380px]:max-w-none">
               Ronda #{room.roundNumber} · {players.length}/{room.maxPlayers} jugadores
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <TableMusic />
           <button
             aria-label="Invitar jugadores" onClick={() => setShowQRModal(true)}
             className="p-2.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/30 text-emerald-200 transition-all flex items-center gap-1.5 text-xs font-semibold"
           >
             <QrCode className="w-4 h-4" />
-            <span>Invitar</span>
+            <span className="hidden min-[380px]:inline">Invitar</span>
           </button>
         </div>
       </header>
