@@ -2,7 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Card as CardType } from '../../types';
 import { Card } from '../Card/Card';
 import { CardsIcon } from '../Icons';
-import { Eye, EyeOff, Shield } from 'lucide-react';
+import { Eye, EyeOff, Shield, Zap } from 'lucide-react';
+
+const quickPlayKey = 'trucardo:quick-play';
+const readQuickPlay = () => {
+  try { return localStorage.getItem(quickPlayKey) === '1'; }
+  catch { return false; }
+};
 
 interface HandProps {
   cards: CardType[];
@@ -22,9 +28,11 @@ export const Hand: React.FC<HandProps> = ({
 }) => {
   const [revealed, setRevealed] = useState(false);
   const [choosing, setChoosing] = useState(false);
+  const [quickPlay, setQuickPlay] = useState(readQuickPlay);
   const [selected, setSelected] = useState<CardType | null>(null);
   const handKey = cards.map((card) => card.id).join(',');
-  useEffect(() => { setRevealed(false); setChoosing(false); setSelected(null); }, [handKey, canPlay, tableMode]);
+  useEffect(() => { setRevealed(false); setChoosing(false); setSelected(null); }, [handKey, tableMode]);
+  useEffect(() => { setSelected(null); }, [canPlay]);
   useEffect(() => {
     const hide = () => { setRevealed(false); setChoosing(false); setSelected(null); };
     window.addEventListener('blur', hide);
@@ -34,6 +42,21 @@ export const Hand: React.FC<HandProps> = ({
       document.removeEventListener('visibilitychange', hide);
     };
   }, []);
+
+  const toggleQuickPlay = () => {
+    const next = !quickPlay;
+    setQuickPlay(next);
+    setSelected(null);
+    try { localStorage.setItem(quickPlayKey, next ? '1' : '0'); }
+    catch { /* Preference remains usable for this hand. */ }
+  };
+  const play = async (card: CardType) => {
+    if (!onPlay || !canPlay || busy) return;
+    setChoosing(false);
+    setRevealed(false);
+    setSelected(null);
+    await onPlay(card);
+  };
 
   // Handlers for hold-to-reveal (touch & mouse)
   const startReveal = (e: React.SyntheticEvent) => {
@@ -50,9 +73,9 @@ export const Hand: React.FC<HandProps> = ({
       {/* Hand header / privacy alert */}
       <div className="flex items-center justify-between w-full px-4 mb-3">
         <div className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+          <div className={`w-2.5 h-2.5 rounded-full ${canPlay ? "bg-amber-300 motion-safe:animate-pulse" : "bg-emerald-500/60"}`} />
           <h2 className="text-lg font-bold text-amber-100 tracking-wide">
-            {onPlay ? 'Tus cartas' : playerName}
+            {onPlay ? (canPlay ? 'Tu turno' : 'Tus cartas') : playerName}
           </h2>
         </div>
         <div className="flex items-center gap-1.5 text-xs bg-black/40 px-3 py-1 rounded-full text-amber-200/80 border border-amber-500/20 backdrop-blur-sm">
@@ -79,18 +102,18 @@ export const Hand: React.FC<HandProps> = ({
                   : `rotate(${(idx - 1) * 2}deg)`,
               }}
             >
-              {choosing ? <button type="button" disabled={busy || !canPlay} onClick={() => setSelected(card)}
-                aria-label={`Elegir ${card.value} de ${card.suit}`} aria-pressed={selected?.id === card.id}
+              {choosing && canPlay ? <button type="button" disabled={busy} onClick={() => quickPlay ? void play(card) : setSelected(card)}
+                aria-label={`${quickPlay ? 'Tirar' : 'Elegir'} ${card.value} de ${card.suit}`} aria-pressed={quickPlay ? undefined : selected?.id === card.id}
                 className={`rounded-xl transition-transform hover:-translate-y-2 focus-visible:outline focus-visible:outline-amber-300 ${selected?.id === card.id ? 'ring-4 ring-amber-400 -translate-y-2' : ''}`}>
                 <Card card={card} />
-              </button> : <Card card={card} faceDown={!revealed} />}
+              </button> : <Card card={card} faceDown={!revealed && !choosing} />}
             </div>
           ))
         )}
       </div>
 
       {/* Privacy Hold-to-Reveal trigger */}
-      {cards.length > 0 && isCurrentUser && !choosing && !tableMode && (
+      {cards.length > 0 && isCurrentUser && !choosing && !tableMode && !canPlay && (
         <div className="w-full px-4 mt-2">
           <button
             type="button"
@@ -130,15 +153,25 @@ export const Hand: React.FC<HandProps> = ({
           </p>
         </div>
       )}
-      {cards.length > 0 && onPlay && (canPlay || tableMode) && <div className="w-full px-4 mt-3 space-y-2">
+      {cards.length > 0 && onPlay && (choosing || canPlay || tableMode || busy) && <div className="w-full px-4 mt-3 space-y-2">
         {!choosing ? <button type="button" disabled={busy} onClick={() => { setChoosing(true); setRevealed(false); }}
-          className="w-full min-h-12 py-3 rounded-xl bg-amber-500 text-stone-950 font-bold hover:bg-amber-400">{canPlay ? 'Ver y elegir carta' : 'Ver mis cartas'}</button>
-          : <><p className="text-center text-sm text-amber-100">{canPlay ? 'Tocá una carta y confirmá para tirarla a la mesa.' : 'Esperá tu turno para tirar. Podés mirar tus cartas.'}</p>
-            <div className="flex gap-2"><button type="button" disabled={busy} onClick={() => { setChoosing(false); setSelected(null); }}
-              className="flex-1 min-h-12 rounded-xl border border-stone-600 hover:bg-stone-800">Ocultar / cancelar</button>
-            <button type="button" disabled={!selected || busy || !canPlay} onClick={async () => {
-              if (selected && canPlay) { const card = selected; setChoosing(false); setSelected(null); await onPlay(card); }
-            }} className="flex-1 min-h-12 rounded-xl bg-amber-500 text-stone-950 font-bold hover:bg-amber-400 disabled:opacity-40">{busy ? 'Tirando…' : 'Tirar carta'}</button></div></>}
+          className={`w-full min-h-12 px-3 rounded-xl font-bold disabled:opacity-60 ${canPlay ? 'bg-amber-500 text-stone-950 hover:bg-amber-400' : 'border border-emerald-500/30 bg-emerald-950/60 text-amber-100'}`}>
+          {busy ? 'Tirando…' : 'Ver mis cartas'}
+        </button> : <>
+          <p className="text-center text-sm text-amber-100">{!canPlay ? 'Podés mirar tus cartas mientras esperás.' : quickPlay ? 'Tocá una carta para tirarla.' : 'Elegí una carta y tocá «Tirar carta».'}</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => { setChoosing(false); setSelected(null); }}
+              className="flex-1 min-h-11 rounded-xl border border-stone-600 hover:bg-stone-800">Ocultar cartas</button>
+            {!quickPlay && canPlay && <button type="button" disabled={!selected || busy}
+              onClick={() => { if (selected) void play(selected); }}
+              className="flex-1 min-h-11 rounded-xl bg-amber-500 text-stone-950 font-bold hover:bg-amber-400 disabled:opacity-40">Tirar carta</button>}
+          </div>
+          <label className="flex min-h-11 cursor-pointer items-center justify-center gap-2 text-sm text-amber-100">
+            <Zap aria-hidden="true" className="h-4 w-4" />
+            <input type="checkbox" checked={quickPlay} onChange={toggleQuickPlay} disabled={busy} className="h-5 w-5 accent-amber-500" />
+            Tirar con un toque
+          </label>
+        </>}
       </div>}
     </div>
   );

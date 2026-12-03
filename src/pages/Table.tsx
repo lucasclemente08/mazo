@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { GameService, getLocalSession, clearLocalSession } from '../services/gameService';
 import { Room, Player, Card as CardType } from '../types';
 import { WaitingPhrase } from '../components/WaitingPhrase';
@@ -22,6 +22,7 @@ export const Table: React.FC<TableProps> = ({ roomCode, onLeave }) => {
   const [myHand, setMyHand] = useState<CardType[]>([]);
   const [myPlayer, setMyPlayer] = useState<Player | null>(null);
   const [showQRModal, setShowQRModal] = useState(false);
+  const playLock = useRef(false);
   const [loadingAction, setLoadingAction] = useState(false);
   const [dealAnimation, setDealAnimation] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -126,11 +127,12 @@ export const Table: React.FC<TableProps> = ({ roomCode, onLeave }) => {
   };
 
   const handlePlay = async (card: CardType) => {
-    if (!room?.play || loadingAction) return;
+    if (!room?.play || room.play.winner !== null || room.play.turn !== myPlayer?.position || loadingAction || playLock.current || matchEnded) return;
+    playLock.current = true;
     setLoadingAction(true); setActionError(null);
     try { await GameService.playCard(roomCode, card.id, room.roundNumber, room.play.version); }
     catch (err) { setActionError(err instanceof Error ? err.message : 'No se pudo tirar la carta.'); }
-    finally { await refreshState(); setLoadingAction(false); }
+    finally { await refreshState(); playLock.current = false; setLoadingAction(false); }
   };
 
   const handleExit = async () => {
@@ -194,11 +196,11 @@ export const Table: React.FC<TableProps> = ({ roomCode, onLeave }) => {
 
         <div className="flex items-center gap-2">
           <button
-            aria-label="Invitar jugadores con QR" onClick={() => setShowQRModal(true)}
+            aria-label="Invitar jugadores" onClick={() => setShowQRModal(true)}
             className="p-2.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/30 text-emerald-200 transition-all flex items-center gap-1.5 text-xs font-semibold"
           >
             <QrCode className="w-4 h-4" />
-            <span className="hidden sm:inline">Invitar</span>
+            <span>Invitar</span>
           </button>
         </div>
       </header>
@@ -217,9 +219,9 @@ export const Table: React.FC<TableProps> = ({ roomCode, onLeave }) => {
             </div>
 
             <div>
-              <h2 className="text-xl font-bold text-amber-100">Esperando jugadores</h2>
+              <h2 className="text-xl font-bold text-amber-100">{players.length === room.maxPlayers ? "Mesa lista" : "Esperando jugadores"}</h2>
               <p className="text-xs text-stone-300 mt-1">
-                Faltan {Math.max(0, room.maxPlayers - players.length)} jugador(es) para completar la mesa.
+                {players.length === room.maxPlayers ? (canDeal ? "Ya podés repartir." : "El repartidor ya puede empezar.") : `${players.length} de ${room.maxPlayers} jugadores en la mesa.`}
               </p>
             </div>
 
@@ -243,7 +245,7 @@ export const Table: React.FC<TableProps> = ({ roomCode, onLeave }) => {
             cards={myHand}
             playerName={myPlayer.name}
             isCurrentUser={true}
-            canPlay={!matchEnded && room.play?.turn === myPlayer.position}
+            canPlay={!matchEnded && room.play?.winner === null && room.play.turn === myPlayer.position}
             busy={loadingAction}
             onPlay={room.status === 'playing' ? handlePlay : undefined}
             tableMode={tableMode}

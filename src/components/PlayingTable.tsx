@@ -15,6 +15,7 @@ export function PlayingTable({ room, players, myId }: { room: Room; players: Pla
   const me = players.find(p => p.id === myId);
   const finished = play.winner !== null;
   const yourTurn = !finished && current?.id === myId;
+  const won = finished && me && play.winner === side(me.position, room);
   const displayedTrick = viewedTrick ?? play.trick;
   const history = displayedTrick !== play.trick;
   const result = play.results[displayedTrick];
@@ -26,10 +27,10 @@ export function PlayingTable({ room, players, myId }: { room: Room; players: Pla
       <div><p className="table-eyebrow">Cartas compartidas</p><h2 id="table-title">La mesa</h2></div>
       <span className="table-round">Mano {room.roundNumber}</span>
     </header>
-    <div className={`table-turn ${yourTurn ? 'table-turn-yours' : ''}`} role="status" aria-live="polite" aria-atomic="true">
+    <div className={`table-turn ${yourTurn ? 'table-turn-yours' : ''} ${won ? 'table-turn-win' : ''}`} role="status" aria-live="polite" aria-atomic="true">
       <span className="table-turn-icon" aria-hidden="true">{finished ? <Trophy /> : <ArrowRight />}</span>
-      <div><p className="table-turn-title">{finished ? `Mano ganada por ${sideName(play.winner!)}` : yourTurn ? 'Te toca jugar' : `Juega ${current?.name ?? '…'}`}</p>
-        <p className="table-turn-help">{finished ? 'Anoten los puntos antes de repartir la próxima mano.' : yourTurn ? 'Abajo, tocá «Ver y elegir carta» para tirar.' : 'Podés mirar tus cartas mientras esperás tu turno.'}</p>
+      <div><p className="table-turn-title">{finished ? (won ? (room.maxPlayers === 2 ? '¡Ganaste la mano!' : '¡Tu lado ganó la mano!') : `Mano ganada por ${sideName(play.winner!)}`) : yourTurn ? 'Te toca jugar' : `Juega ${current?.name ?? '…'}`}</p>
+        <p className="table-turn-help">{finished ? 'Anoten los puntos antes de repartir la próxima mano.' : yourTurn ? 'Elegí qué carta tirar.' : 'Mientras esperás, podés mirar tu mano.'}</p>
       </div>
     </div>
     <div className="table-roles"><span><strong>Mano:</strong> {name(play.mano)}</span><span><strong>Reparte:</strong> {name(room.dealerPosition)}</span></div>

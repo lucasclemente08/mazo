@@ -118,6 +118,8 @@ dialog::backdrop { animation: backdrop-enter 220ms ease; }
 .table-round { font-size: 12px; color: #edce8c; font-variant-numeric: tabular-nums; }
 .table-turn { display: flex; align-items: center; gap: 12px; padding: 13px; margin: 16px 0 12px; background: #294635; border-radius: 14px; border: 1px solid #9caf9233; }
 .table-turn-yours { background: #eac784; border-color: #f3d49a; color: #162a1b; }
+.table-turn-win { border-color: #eab85e; background: linear-gradient(105deg, #3a300e, #1b3925); }
+@media (prefers-reduced-motion: no-preference) { .table-turn-win .table-turn-icon { animation: score-enter 420ms var(--motion-ease) both; } }
 .table-turn-icon { flex-shrink: 0; }
 .table-turn-icon svg { width: 22px; height: 22px; }
 .table-turn-title { font-size: 17px; font-weight: 750; line-height: 1.25; overflow-wrap: anywhere; }

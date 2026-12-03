@@ -6,6 +6,17 @@ import { ArrowRight, LoaderCircle } from 'lucide-react';
 import { CardsIcon, PlayersIcon, JoinIcon, GuideIcon } from '../components/Icons';
 import { BrandIntro, LearningLinks } from '../seo/SeoPage';
 
+const nicknameKey = 'trucardo:nickname';
+const readNickname = () => {
+  try { return localStorage.getItem(nicknameKey)?.slice(0, 30) ?? ''; }
+  catch { return ''; }
+};
+const rememberNickname = (name: string) => {
+  try { localStorage.setItem(nicknameKey, name); }
+  catch { /* The game still works with storage disabled. */ }
+};
+const normalizeCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+
 interface HomeProps {
   onRoomCreated: (code: string) => void;
   onRoomJoined: (code: string) => void;
@@ -14,22 +25,21 @@ interface HomeProps {
 
 export const Home: React.FC<HomeProps> = ({ onRoomCreated, onRoomJoined, initialRoomCode = '' }) => {
   const [view, setView] = useState<'main' | 'create' | 'join'>('main');
-  const [hostName, setHostName] = useState('');
+  const [nickname, setNickname] = useState(readNickname);
   const [maxPlayers, setMaxPlayers] = useState<2 | 3 | 4 | 6>(4);
-  const [joinName, setJoinName] = useState('');
   const [roomCode, setRoomCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showGuide, setShowGuide] = useState(false);
   useEffect(() => {
-    if (initialRoomCode) { setRoomCode(initialRoomCode); setView('join'); }
+    if (initialRoomCode) { setRoomCode(normalizeCode(initialRoomCode)); setView('join'); }
     else if (new URLSearchParams(window.location.search).has('crear')) setView('create');
     else if (new URLSearchParams(window.location.search).has('unirme')) setView('join');
   }, [initialRoomCode]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!hostName.trim()) {
+    if (!nickname.trim()) {
       setError('Ingresá tu nombre');
       return;
     }
@@ -37,7 +47,8 @@ export const Home: React.FC<HomeProps> = ({ onRoomCreated, onRoomJoined, initial
     try {
       setLoading(true);
       setError(null);
-      const { room } = await GameService.createRoom(hostName.trim(), maxPlayers);
+      const { room } = await GameService.createRoom(nickname.trim(), maxPlayers);
+      rememberNickname(nickname.trim());
       onRoomCreated(room.code);
     } catch (err: any) {
       setError(err.message || 'Error al crear mesa');
@@ -48,19 +59,20 @@ export const Home: React.FC<HomeProps> = ({ onRoomCreated, onRoomJoined, initial
 
   const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!joinName.trim()) {
+    if (!nickname.trim()) {
       setError('Ingresá tu nombre');
       return;
     }
-    if (!roomCode.trim()) {
-      setError('Ingresá el código de la mesa');
+    if (roomCode.length !== 4) {
+      setError('Ingresá los 4 caracteres del código de la mesa');
       return;
     }
 
     try {
       setLoading(true);
       setError(null);
-      const { room } = await GameService.joinRoom(roomCode.trim(), joinName.trim());
+      const { room } = await GameService.joinRoom(roomCode, nickname.trim());
+      rememberNickname(nickname.trim());
       onRoomJoined(room.code);
     } catch (err: any) {
       setError(err.message || 'Error al unirte a la mesa');
@@ -143,9 +155,9 @@ export const Home: React.FC<HomeProps> = ({ onRoomCreated, onRoomJoined, initial
                 type="text"
                 required
                 placeholder="Ej. Lucas"
-                aria-label="Tu nombre" autoComplete="nickname" value={hostName}
+                aria-label="Tu nombre" autoComplete="nickname" value={nickname}
                 maxLength={30}
-                onChange={(e) => setHostName(e.target.value)}
+                onChange={(e) => setNickname(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl bg-black/40 border border-stone-700 text-white placeholder-stone-500 focus:outline-none focus:border-amber-400 font-medium"
               />
             </div>
@@ -201,7 +213,7 @@ export const Home: React.FC<HomeProps> = ({ onRoomCreated, onRoomJoined, initial
             className="view-enter bg-stone-900/90 border border-emerald-800/60 rounded-3xl p-6 shadow-2xl backdrop-blur-md space-y-5"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-amber-100">Unirme a una mesa</h2>
+              <h2 className="text-xl font-bold text-amber-100">{initialRoomCode ? "Invitación a la mesa" : "Unirme a una mesa"}</h2>
               <button
                 type="button"
                 onClick={() => setView('main')}
@@ -221,7 +233,7 @@ export const Home: React.FC<HomeProps> = ({ onRoomCreated, onRoomJoined, initial
                 maxLength={4}
                 placeholder="Ej. 7K3P"
                 aria-label="Código de la mesa" autoCapitalize="characters" spellCheck={false} value={roomCode}
-                onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
+                onChange={(e) => setRoomCode(normalizeCode(e.target.value))}
                 className="w-full px-4 py-3 text-center tracking-widest text-2xl font-mono uppercase rounded-xl bg-black/40 border border-stone-700 text-amber-300 placeholder-stone-600 focus:outline-none focus:border-amber-400"
               />
             </div>
@@ -234,9 +246,9 @@ export const Home: React.FC<HomeProps> = ({ onRoomCreated, onRoomJoined, initial
                 type="text"
                 required
                 placeholder="Ej. Juan"
-                aria-label="Tu nombre" autoComplete="nickname" value={joinName}
+                aria-label="Tu nombre" autoComplete="nickname" value={nickname}
                 maxLength={30}
-                onChange={(e) => setJoinName(e.target.value)}
+                onChange={(e) => setNickname(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl bg-black/40 border border-stone-700 text-white placeholder-stone-500 focus:outline-none focus:border-amber-400 font-medium"
               />
             </div>
