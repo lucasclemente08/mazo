@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { Card as CardType } from '../../types';
+import { getBeginnerTip } from '../../utils/beginnerTip';
 import { Card } from '../Card/Card';
 import { CardsIcon } from '../Icons';
-import { Eye, EyeOff, Shield, Zap } from 'lucide-react';
+import { Eye, EyeOff, Lightbulb, Shield, Zap } from 'lucide-react';
 
 const quickPlayKey = 'trucardo:quick-play';
-const readQuickPlay = () => {
-  try { return localStorage.getItem(quickPlayKey) === '1'; }
+const beginnerKey = 'trucardo:beginner';
+const readPreference = (key: string) => {
+  try { return localStorage.getItem(key) === '1'; }
   catch { return false; }
 };
 
@@ -18,17 +20,20 @@ interface HandProps {
   busy?: boolean;
   onPlay?: (card: CardType) => Promise<void>;
   tableMode?: boolean;
+  tip?: () => ReturnType<typeof getBeginnerTip>;
 }
 
 export const Hand: React.FC<HandProps> = ({
   cards,
   playerName,
   isCurrentUser = true,
-  canPlay = false, busy = false, onPlay, tableMode = false,
+  canPlay = false, busy = false, onPlay, tableMode = false, tip,
 }) => {
   const [revealed, setRevealed] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  const [quickPlay, setQuickPlay] = useState(readQuickPlay);
+  const [quickPlay, setQuickPlay] = useState(() => readPreference(quickPlayKey));
+  const [beginner, setBeginner] = useState(() => readPreference(beginnerKey));
+  const advice = beginner && choosing && canPlay && !busy ? tip?.() : null;
   const [selected, setSelected] = useState<CardType | null>(null);
   const handKey = cards.map((card) => card.id).join(',');
   useEffect(() => { setRevealed(false); setChoosing(false); setSelected(null); }, [handKey, tableMode]);
@@ -49,6 +54,12 @@ export const Hand: React.FC<HandProps> = ({
     setSelected(null);
     try { localStorage.setItem(quickPlayKey, next ? '1' : '0'); }
     catch { /* Preference remains usable for this hand. */ }
+  };
+  const toggleBeginner = () => {
+    const next = !beginner;
+    setBeginner(next);
+    try { localStorage.setItem(beginnerKey, next ? '1' : '0'); }
+    catch { /* The preference still works without storage. */ }
   };
   const play = async (card: CardType) => {
     if (!onPlay || !canPlay || busy) return;
@@ -104,7 +115,8 @@ export const Hand: React.FC<HandProps> = ({
             >
               {choosing && canPlay ? <button type="button" disabled={busy} onClick={() => quickPlay ? void play(card) : setSelected(card)}
                 aria-label={`${quickPlay ? 'Tirar' : 'Elegir'} ${card.value} de ${card.suit}`} aria-pressed={quickPlay ? undefined : selected?.id === card.id}
-                className={`rounded-xl transition-transform hover:-translate-y-2 focus-visible:outline focus-visible:outline-amber-300 ${selected?.id === card.id ? 'ring-4 ring-amber-400 -translate-y-2' : ''}`}>
+                aria-describedby={advice?.cardId === card.id ? 'beginner-tip' : undefined}
+                className={`rounded-xl transition-transform hover:-translate-y-2 focus-visible:outline focus-visible:outline-amber-300 ${selected?.id === card.id ? 'ring-4 ring-amber-400 -translate-y-2' : advice?.cardId === card.id ? 'outline outline-2 outline-offset-2 outline-emerald-300' : ''}`}>
                 <Card card={card} />
               </button> : <Card card={card} faceDown={!revealed && !choosing} />}
             </div>
@@ -153,6 +165,10 @@ export const Hand: React.FC<HandProps> = ({
           </p>
         </div>
       )}
+      {advice && <p id="beginner-tip" role="status" className="mx-4 flex gap-2 rounded-xl border border-emerald-300/25 bg-emerald-950/80 px-3 py-2 text-sm text-emerald-50">
+        <Lightbulb aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-200" />
+        <span><strong>Pista: </strong>{advice.message}</span>
+      </p>}
       {cards.length > 0 && onPlay && (choosing || canPlay || tableMode || busy) && <div className="w-full px-4 mt-3 space-y-2">
         {!choosing ? <button type="button" disabled={busy} onClick={() => { setChoosing(true); setRevealed(false); }}
           className={`w-full min-h-12 px-3 rounded-xl font-bold disabled:opacity-60 ${canPlay ? 'bg-amber-500 text-stone-950 hover:bg-amber-400' : 'border border-emerald-500/30 bg-emerald-950/60 text-amber-100'}`}>
@@ -173,6 +189,10 @@ export const Hand: React.FC<HandProps> = ({
           </label>
         </>}
       </div>}
+      {onPlay && tip && cards.length > 0 && <label className="mt-1 flex min-h-11 cursor-pointer items-center justify-center gap-2 text-xs text-stone-200">
+        <input type="checkbox" checked={beginner} onChange={toggleBeginner} className="h-4 w-4 accent-emerald-400" />
+        Modo principiante
+      </label>}
     </div>
   );
 };

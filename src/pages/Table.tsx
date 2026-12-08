@@ -10,6 +10,7 @@ import { ShareRoomDialog } from '../components/QRCode/ShareRoomDialog';
 import { Scoreboard } from '../components/Scoreboard';
 import { TrucoGuide } from '../components/TrucoGuide';
 import { TableMusic } from '../components/TableMusic';
+import { getBeginnerTip } from '../utils/beginnerTip';
 import { Play, RotateCcw, QrCode, ArrowLeft, Users, RefreshCw, Maximize2, Minimize2 } from 'lucide-react';
 
 interface TableProps {
@@ -251,6 +252,7 @@ export const Table: React.FC<TableProps> = ({ roomCode, onLeave }) => {
             busy={loadingAction}
             onPlay={room.status === 'playing' ? handlePlay : undefined}
             tableMode={tableMode}
+            tip={() => getBeginnerTip(myHand, room, myPlayer.position)}
           />
         </div>
         {room.status === 'playing' && room.play?.turn !== myPlayer.position && room.play?.winner === null && !matchEnded && !tableMode && <div className="mt-4"><WaitingPhrase /></div>}

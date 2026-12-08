@@ -181,3 +181,67 @@ test('Remote actions send the expected round and store server identity', async (
   assert.equal(calls[1].args.expected_round, 7);
   assert.equal(calls[1].name, 'mazo_deal');
 });
+
+const { getBeginnerTip } = load('utils/beginnerTip.ts', name => {
+  if (name === './truco') return truco;
+  throw new Error(`Unexpected import ${name}`);
+});
+const cardsForTip = deck.createSpanishDeck();
+const tipCard = id => {
+  const card = cardsForTip.find(card => card.id === id);
+  assert.ok(card, id);
+  return card;
+};
+const onTable = (id, position, trick = 0) => ({ card: tipCard(id), position, playerId: String(position), trick });
+const tipRoom = (room = {}, play = {}) => ({
+  maxPlayers: 2, dealerPosition: 0, ...room,
+  play: { version: 0, mano: 1, turn: 0, trick: 0, cards: [], results: [], winner: null, ...play },
+});
+
+test('Beginner tips only apply on your turn with cards and do not mutate the hand or table', () => {
+  const high = tipCard('1-espada');
+  const low = tipCard('4-oro');
+  const hand = Object.freeze([high, low]);
+  const room = tipRoom({}, { cards: Object.freeze([onTable('3-espada', 1)]) });
+  Object.freeze(room.play); Object.freeze(room);
+  assert.equal(getBeginnerTip(hand, room, 0).cardId, high.id);
+  assert.equal(getBeginnerTip(hand, room, 1), null);
+  assert.equal(getBeginnerTip([], room, 0), null);
+  assert.equal(getBeginnerTip(hand, tipRoom({}, { winner: 1 }), 0), null);
+  assert.equal(getBeginnerTip(hand, { ...room, play: undefined }, 0), null);
+  assert.deepEqual(hand, [high, low]);
+});
+
+test('Beginner tips use the cheapest play above the table and distinguish a lead from a win', () => {
+  const hand = ['1-espada', '6-copa', '3-oro'].map(tipCard);
+  assert.equal(getBeginnerTip(hand, tipRoom(), 0).cardId, '3-oro');
+  const last = getBeginnerTip(hand, tipRoom({}, { cards: [onTable('2-espada', 1)] }), 0);
+  assert.equal(last.cardId, '3-oro');
+  assert.match(last.message, /ganás esta vuelta/);
+  const early = getBeginnerTip(hand, tipRoom({ maxPlayers: 4 }, { cards: [onTable('2-espada', 3)] }), 0);
+  assert.equal(early.cardId, '3-oro');
+  assert.match(early.message, /quedan cartas por jugar/);
+  assert.equal(getBeginnerTip(hand, tipRoom({}, { trick: 1, cards: [onTable('1-basto', 1)] }), 0).cardId, '1-espada');
+});
+
+test('Beginner tips save high cards behind an ally, including in Gallo', () => {
+  const hand = ['1-espada', '6-copa', '3-oro'].map(tipCard);
+  const four = tipRoom({ maxPlayers: 4 }, { cards: [onTable('7-oro', 2), onTable('2-copa', 3)] });
+  assert.equal(getBeginnerTip(hand, four, 0).cardId, '6-copa');
+  const gallo = tipRoom({ maxPlayers: 3 }, { turn: 2, cards: [onTable('5-espada', 0), onTable('7-oro', 1)] });
+  assert.match(getBeginnerTip(hand, gallo, 2).message, /tu lado va arriba/);
+  const noBeat = tipRoom({}, { cards: [onTable('1-espada', 1)] });
+  assert.equal(getBeginnerTip(hand.slice(1), noBeat, 0).cardId, '6-copa');
+});
+
+test('Beginner tips understand a favorable parda and ignore previous tricks', () => {
+  const hand = ['1-espada', '3-oro'].map(tipCard);
+  const played = [onTable('1-basto', 0), onTable('2-copa', 1), onTable('3-copa', 1, 1)];
+  const room = tipRoom({}, { trick: 1, cards: played, results: [{ winner: 0, leader: 0 }] });
+  const tip = getBeginnerTip(hand, room, 0);
+  assert.equal(tip.cardId, '3-oro');
+  assert.match(tip.message, /empatás esta vuelta y ganás la mano/);
+  const ordinary = tipRoom({}, { trick: 1, cards: played, results: [{ winner: 1, leader: 1 }] });
+  assert.equal(getBeginnerTip(hand, ordinary, 0).cardId, '1-espada');
+  assert.match(getBeginnerTip([hand[1]], ordinary, 0).message, /única carta/);
+});
