@@ -46,10 +46,10 @@ export function playPracticeCard(state: PracticeState, cardId: string): Practice
 
 function MiniCard({ card, small = false }: { card?: Card; small?: boolean }) {
   const size = small ? 'h-12 w-9 rounded-[5px] text-xs' : 'h-[76px] w-[50px] rounded-lg text-sm sm:h-[94px] sm:w-[62px]';
-  if (!card) return <div aria-hidden="true" className={`grid place-items-center border border-[#b08a50] bg-[#261b15] p-1 text-[#e0b76c] shadow-lg ${size}`}>
+  if (!card) return <div aria-hidden="true" className={`grid place-items-center border border-[#b08a50] bg-[#261b15] p-1 text-[#e0b76c] practice-card-contact ${size}`}>
     <div className="grid h-full w-full place-items-center rounded border border-[#b08a50]/65 font-serif text-xl">T</div>
   </div>;
-  return <div aria-hidden="true" className={`relative flex items-center justify-center border border-[#bfa572] bg-[#f1dfb0] font-serif shadow-lg ${size} ${card.suit === 'oro' || card.suit === 'copa' ? 'text-[#92382c]' : 'text-[#214735]'}`}>
+  return <div aria-hidden="true" className={`relative flex items-center justify-center border border-[#bfa572] bg-[#f1dfb0] font-serif practice-card-contact ${size} ${card.suit === 'oro' || card.suit === 'copa' ? 'text-[#92382c]' : 'text-[#214735]'}`}>
     <b className="absolute left-1 top-0.5 leading-none">{card.value}</b>
     <SuitIcon suit={card.suit} className={small ? 'h-[21px] w-4' : 'h-[35px] w-7 sm:h-10 sm:w-8'} />
     <b className="absolute bottom-0.5 right-1 rotate-180 leading-none">{card.value}</b>
@@ -89,12 +89,11 @@ export default function PracticeHand() {
     </div>
 
     {!game ? <>
-      <div aria-hidden="true" className="relative grid h-[137px] place-items-center sm:h-[156px]">
-        <div className="absolute left-[10%] right-[10%] top-[12%] h-[78%] rounded-[50%] border border-[#cfad6c]/25 bg-[#1a3824]/60 shadow-inner" />
-        <div className="relative mt-2 flex items-center justify-center drop-shadow-lg">
-          <div className="translate-x-2 rotate-[-17deg]"><MiniCard card={deals[0][0][0]} /></div>
-          <div className="z-[2] -translate-y-2 rotate-[-2deg]"><MiniCard card={deals[0][0][1]} /></div>
-          <div className="z-[1] -translate-x-2 rotate-[14deg]"><MiniCard card={deals[0][0][2]} /></div>
+      <div aria-hidden="true" className="practice-mat practice-mat-preview my-3" data-practice-surface="preview">
+        <div className="relative flex items-center justify-center gap-0.5">
+          <div className="translate-x-1 translate-y-1 rotate-[-9deg]"><MiniCard card={deals[0][0][0]} /></div>
+          <div className="z-[2] rotate-[-1deg]"><MiniCard card={deals[0][0][1]} /></div>
+          <div className="z-[1] -translate-x-1 translate-y-1 rotate-[8deg]"><MiniCard card={deals[0][0][2]} /></div>
         </div>
       </div>
       <p className="mb-1 text-center font-serif text-[23px] font-bold leading-tight text-[#fff1ca]">Una mano, sin presión.</p>
@@ -107,7 +106,7 @@ export default function PracticeHand() {
         <span>Vuelta {viewTrick + 1} de 3</span>
         <span>Vueltas ganadas: Vos {playerWins} · Mesa {opponentWins}</span>
       </div>
-      <div className="mt-2 flex min-h-[74px] items-center justify-center gap-3 rounded-[14px] border border-[#d7b774]/25 bg-black/20 px-2 py-2 text-center">
+      <div className="practice-mat practice-mat-play mt-2" data-practice-surface="play">
         {shown.length ? shown.map(item => <div key={item.card.id} className="flex items-center gap-1.5 text-[11px]">
           <MiniCard card={item.card} small /><span className="text-left"><strong>{item.position === PLAYER ? 'Vos' : 'Mesa'}</strong><br />{cardLabel(item.card)}</span>
         </div>) : <span className="text-xs text-[#e2d7b7]">{latest ? 'Todavía no hay cartas en esta vuelta.' : 'La mesa está vacía.'}</span>}
