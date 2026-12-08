@@ -59,3 +59,10 @@ test('Rooms and missing pages are noindex and have no marketing canonical; sitem
  // The JPEG must have the JPEG signature, instead of being mislabeled PNG.
  const image=readFileSync(resolve(dist,'og-trucardo.jpg'));assert.equal(image.subarray(0,3).toString('hex'),'ffd8ff');
 });
+
+test('The homepage renders a playable-hand preview and keeps public room entry links before JavaScript',()=>{
+ const html=readFileSync(resolve(dist,'index.html'),'utf8');
+ for (const token of ['id="mano-de-prueba"','href="#mano-de-prueba"','href="/?crear=1"','href="/?unirme=1"','href="#guia-de-truco"']) assert(html.includes(token),token);
+ assert(html.indexOf('id="mano-de-prueba"') < html.indexOf('id="guia-de-truco"'));
+ assert(html.includes('Activá JavaScript para jugar la mano de prueba.'));
+});

@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { GameService } from '../services/gameService';
 import { isSupabaseConfigured } from '../services/supabase';
 import { TrucoGuide } from '../components/TrucoGuide';
 import { ArrowRight, LoaderCircle } from 'lucide-react';
-import { CardsIcon, PlayersIcon, JoinIcon, GuideIcon } from '../components/Icons';
+import { CardsIcon, PlayersIcon, GuideIcon } from '../components/Icons';
 import { BrandIntro, LearningLinks } from '../seo/SeoPage';
+import { LandingHero } from '../components/LandingHero';
 
 const nicknameKey = 'trucardo:nickname';
 const readNickname = () => {
@@ -31,6 +32,11 @@ export const Home: React.FC<HomeProps> = ({ onRoomCreated, onRoomJoined, initial
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showGuide, setShowGuide] = useState(false);
+  const formTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (view !== 'main') formTitle.current?.focus();
+  }, [view]);
+
   useEffect(() => {
     if (initialRoomCode) { setRoomCode(normalizeCode(initialRoomCode)); setView('join'); }
     else if (new URLSearchParams(window.location.search).has('crear')) setView('create');
@@ -81,6 +87,11 @@ export const Home: React.FC<HomeProps> = ({ onRoomCreated, onRoomJoined, initial
     }
   };
 
+  if (view === 'main') return <LandingHero
+    onCreate={() => { setError(null); setView('create'); }}
+    onJoin={() => { setError(null); setView('join'); }}
+  ><LearningLinks /></LandingHero>;
+
   return (
     <div className="home-shell flex flex-col min-h-screen felt-bg text-white justify-between p-4 sm:p-6 max-w-md mx-auto">
       {/* Header / Brand */}
@@ -97,47 +108,13 @@ export const Home: React.FC<HomeProps> = ({ onRoomCreated, onRoomJoined, initial
           </div>
         )}
 
-        {view === 'main' && (
-          <div className="view-enter space-y-4">
-            <button
-              onClick={() => {
-                setError(null);
-                setView('create');
-              }}
-              className="action-primary w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-black text-lg tracking-wide shadow-xl shadow-amber-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
-            >
-              <CardsIcon className="w-5 h-5 text-stone-900" />
-              <span>Crear mesa</span>
-            </button>
-
-            <div className="relative flex py-2 items-center">
-              <div className="flex-grow border-t border-white/10"></div>
-              <span className="flex-shrink mx-4 text-stone-400 text-xs uppercase tracking-widest">
-                o ingresá código
-              </span>
-              <div className="flex-grow border-t border-white/10"></div>
-            </div>
-
-            <button
-              onClick={() => {
-                setError(null);
-                setView('join');
-              }}
-              className="action-secondary w-full py-4 px-6 rounded-2xl bg-stone-900/90 hover:bg-stone-800 text-stone-100 font-bold text-base border border-stone-700/80 shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2"
-            >
-              <JoinIcon className="w-5 h-5 text-amber-400" />
-              <span>Unirme con código</span>
-            </button>
-          </div>
-        )}
-
         {view === 'create' && (
           <form
             onSubmit={handleCreate}
             className="view-enter bg-stone-900/90 border border-emerald-800/60 rounded-3xl p-6 shadow-2xl backdrop-blur-md space-y-5"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-amber-100">Crear una mesa</h2>
+              <h2 ref={formTitle} tabIndex={-1} className="text-xl font-bold text-amber-100">Crear una mesa</h2>
               <button
                 type="button"
                 onClick={() => setView('main')}
@@ -213,7 +190,7 @@ export const Home: React.FC<HomeProps> = ({ onRoomCreated, onRoomJoined, initial
             className="view-enter bg-stone-900/90 border border-emerald-800/60 rounded-3xl p-6 shadow-2xl backdrop-blur-md space-y-5"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-amber-100">{initialRoomCode ? "Invitación a la mesa" : "Unirme a una mesa"}</h2>
+              <h2 ref={formTitle} tabIndex={-1} className="text-xl font-bold text-amber-100">{initialRoomCode ? "Invitación a la mesa" : "Unirme a una mesa"}</h2>
               <button
                 type="button"
                 onClick={() => setView('main')}
@@ -277,7 +254,6 @@ export const Home: React.FC<HomeProps> = ({ onRoomCreated, onRoomJoined, initial
         <p>“La aplicación reparte. Los jugadores juegan.”</p>
         <p className="mt-1 text-stone-500">Sin registro · Sin anuncios · Cartas ocultas al soltar</p>
       </div>
-      {view === 'main' && !initialRoomCode && <LearningLinks />}
       {showGuide && <TrucoGuide onClose={() => setShowGuide(false)} />}
     </div>
   );

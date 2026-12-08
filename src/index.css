@@ -262,3 +262,53 @@ dialog::backdrop { animation: backdrop-enter 220ms ease; }
  .game-room-table-mode .table-card .card-pips svg { width: 12px; max-height: 18px; }
  .game-room-table-mode .table-card .card-pips-single svg { width: 28px; max-height: 40px; }
 }
+
+/* The homepage opens on a real, playable example of the table. */
+.trucardo-landing {
+  min-height: 100dvh;
+  padding: max(env(safe-area-inset-top), 0.75rem) clamp(1rem, 5vw, 4rem) max(env(safe-area-inset-bottom), 1rem);
+  color: #f5ebd5;
+  background-color: #0d2218;
+  background-image: radial-gradient(ellipse at 76% 12%, #224d36aa, transparent 60%), radial-gradient(#eddbad10 .65px, transparent .65px);
+  background-size: auto, 5px 5px;
+}
+.trucardo-landing > header, .trucardo-landing > main, .trucardo-landing > footer { max-width: 71rem; margin-inline: auto; }
+.landing-masthead { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-block: .65rem; border-bottom: 1px solid #c9b78035; }
+.landing-logo { display: inline-flex; align-items: center; gap: .55rem; color: #f8e7bb; font-weight: 900; font-size: .88rem; letter-spacing: .16em; min-height: 44px; }
+.landing-logo-mark { display: grid; width: 34px; height: 38px; place-items: center; border: 1px solid #c9b78070; border-radius: 8px; color: #eac784; background: #1e392b; transform: rotate(-5deg); }
+.landing-logo-mark svg { width: 21px; height: 21px; }
+.landing-nav { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; color: #e7d8b3; font-size: .86rem; white-space: nowrap; }
+.landing-nav span, .landing-practice-link span { color: #eac784; }
+.landing-nav:hover, .landing-practice-link:hover { text-decoration: underline; text-underline-offset: .2em; }
+.landing-hero { display: grid; gap: clamp(1.2rem, 4vw, 4.2rem); padding-block: clamp(1.6rem, 6vw, 5.4rem) clamp(1.5rem, 5vw, 3.7rem); align-items: center; }
+.landing-intro { min-width: 0; }
+.landing-kicker { font-size: .67rem; font-weight: 800; letter-spacing: .22em; color: #eac784; }
+.landing-intro h1 { margin-top: .6rem; max-width: 12ch; font: 500 clamp(2.75rem, 6.6vw, 5.45rem)/.99 Georgia, 'Times New Roman', serif; letter-spacing: -.057em; text-wrap: balance; }
+.landing-intro h1 em { color: #efd093; font-weight: 400; }
+.landing-description { max-width: 36ch; margin-top: 1rem; color: #d4dccc; font-size: clamp(.93rem, 1.6vw, 1.05rem); line-height: 1.6; }
+.landing-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.25rem; }
+.landing-action { display: inline-flex; align-items: center; justify-content: center; gap: .43rem; min-height: 48px; padding: .55rem .85rem; font-size: .92rem; font-weight: 750; border: 1px solid transparent; border-radius: .83rem; text-align: center; }
+.landing-action-primary { color: #13251b; background: #ecc787; box-shadow: inset 0 1px 0 #fff6, 0 7px 20px #05120b50; }
+.landing-action-primary:hover { background: #f4d7a0; }
+.landing-action-secondary { color: #f5e4be; border-color: #b8a57460; background: #173126; }
+.landing-action-secondary:hover { background: #254736; }
+.landing-practice-link { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; margin-top: .35rem; color: #f3e5c8; font-size: .86rem; text-decoration: underline; text-underline-offset: .23em; }
+.landing-demo, .landing-learning { min-width: 0; scroll-margin-top: 1rem; }
+.landing-learning .learning-links { margin-top: 0; }
+.landing-learning nav a { min-height: 44px; display: flex; align-items: center; }
+.trucardo-landing > .landing-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; color: #becbbd; border-top: 1px solid #c9b78035; padding: 1rem 0 .5rem; margin-top: 1.75rem; font-size: .76rem; }
+.landing-footer b { color: #e6c58a; letter-spacing: .13em; }
+@media (min-width: 800px) {
+  .landing-hero { grid-template-columns: minmax(0, .92fr) minmax(0, 1fr); }
+  .landing-learning .learning-links > nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 799px) {
+  .trucardo-landing { max-width: 38rem; margin-inline: auto; }
+  .landing-intro h1 { max-width: 19ch; text-wrap: unset; }
+  .landing-description { margin-top: .8rem; }
+  .landing-actions { margin-top: 1rem; }
+}
+@media (max-width: 350px) {
+  .landing-action { font-size: .8rem; padding-inline: .57rem; }
+  .landing-action svg { width: 16px; }
+}

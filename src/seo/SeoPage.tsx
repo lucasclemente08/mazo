@@ -1,5 +1,6 @@
 import { CardsIcon } from '../components/Icons';
 import { GuideCard } from '../components/GuideCard';
+import { LandingHero } from '../components/LandingHero';
 import { pages, ranking, sources, type SeoContent } from './content';
 
 export function BrandIntro() {
@@ -15,7 +16,7 @@ export function LearningLinks() {
     <h2 className="text-lg font-bold text-amber-100 mb-2">El Truco, carta por carta</h2>
     <p className="text-sm text-stone-300 mb-4">Repasá las reglas, los cantos y el valor de las cartas antes de armar tu mesa.</p>
     <nav aria-label="Guías de Truco" className="grid grid-cols-2 gap-2">
-      {pages.filter(p=>p.path.startsWith('/truco/')).map(page=><a key={page.path} href={page.path} className="seo-link rounded-xl border border-stone-600/60 p-3 text-sm text-amber-200 hover:bg-emerald-900/60">{page.path==='/truco/'?'Guía de Truco':page.heading.replace(' del Truco argentino','').replace(' del Truco','')}</a>)}
+      {pages.filter(p=>p.path.startsWith('/truco/')).map(page=><a key={page.path} href={page.path} className="seo-link rounded-xl border border-stone-600/60 p-3 text-sm text-amber-200 hover:bg-emerald-900/60">{page.path==='/truco/'?'Guía de Truco':page.heading}</a>)}
     </nav>
     <div className="flex flex-wrap gap-4 mt-5 text-xs text-stone-300"><a href="/juegos/truco/" className="underline">Truco online con amigos</a><a href="/repartir-cartas/" className="underline">Repartir cartas online</a><a href="/juegos/" className="underline">Juegos disponibles</a></div>
     <h2 className="text-lg font-bold text-amber-100 mt-7 mb-3">Una mesa compartida, manos privadas</h2>
@@ -25,12 +26,7 @@ export function LearningLinks() {
   </section>;
 }
 export function SeoLanding() {
-  return <div className="home-shell felt-bg p-4 sm:p-6 max-w-md mx-auto min-h-screen text-white">
-    <BrandIntro />
-    <main><a href="/?crear=1" className="seo-cta">Crear mesa</a><a href="/?unirme=1" className="seo-secondary mt-3">Unirme con código</a><LearningLinks /></main>
-    <footer className="py-6 text-center text-xs text-stone-400">TRUCARDO · Sin registro · Sin anuncios</footer>
-    <noscript>Para crear una mesa necesitás activar JavaScript. Podés leer las guías sin activarlo.</noscript>
-  </div>;
+  return <LandingHero><LearningLinks /></LandingHero>;
 }
 function CardExamples({flor=false}:{flor?:boolean}) {
   const examples=flor ? [{cards:[[7,'oro'],[6,'oro'],[5,'oro']] as const,total:'38 tantos de Flor',text:'20 + 7 + 6 + 5. No son 38 de Envido.'}] : [
